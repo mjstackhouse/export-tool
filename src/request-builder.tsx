@@ -751,7 +751,18 @@ export default function RequestBuilder({ contextResponse, workbook }: RequestBui
           }
           else {
             const reason = (error instanceof Error ? error.message : String(error)).replace(/\.$/, '');
-            setExportErrorText(`The export stopped because of an error: ${reason}.${savedNote}`);
+
+            // On Windows, saving fails with NotFoundError when a file's full path is longer than the 260-character limit,
+            // e.g. when the selected folder is deep inside OneDrive. The browser can't tell us the folder's full path, so we can't check this beforehand.
+            // The browser's own message for this case is vague, so it's only logged to the console (above)
+            const isLikelyPathTooLong = selectedDirectory && error instanceof DOMException && error.name === 'NotFoundError';
+
+            if (isLikelyPathTooLong) {
+              setExportErrorText(`The export stopped because a file couldn't be saved. This typically means the selected folder's path is too long. Try saving to a folder inside your Documents folder. You can move the export afterwards.${savedNote}`);
+            }
+            else {
+              setExportErrorText(`The export stopped because of an error: ${reason}.${savedNote}`);
+            }
           }
 
           showExportResultMessage('export-error');
